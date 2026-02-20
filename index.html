@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rea's Airbnb Tracker</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --card: #1a1d27;
+  --card-hover: #222633;
+  --border: #2a2e3d;
+  --text: #e4e6ed;
+  --text-dim: #8b8fa3;
+  --accent: #6c5ce7;
+  --accent-light: #a29bfe;
+  --green: #00b894;
+  --green-bg: rgba(0,184,148,0.12);
+  --red: #ff6b6b;
+  --red-bg: rgba(255,107,107,0.12);
+  --yellow: #feca57;
+  --yellow-bg: rgba(254,202,87,0.12);
+  --blue: #54a0ff;
+  --blue-bg: rgba(84,160,255,0.12);
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.3);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  position: fixed; left:0; top:0; bottom:0; width: 220px;
+  background: var(--card); border-right: 1px solid var(--border);
+  padding: 24px 0; z-index: 100; display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 0 20px 24px; font-size: 1.1rem; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.sidebar-logo small { display: block; font-size: 0.7rem; font-weight: 400; -webkit-text-fill-color: var(--text-dim); margin-top: 2px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; color: var(--text-dim); cursor: pointer;
+  font-size: 0.88rem; transition: all 0.2s; border-left: 3px solid transparent;
+}
+.nav-item:hover { background: var(--card-hover); color: var(--text); }
+.nav-item.active { color: var(--accent-light); border-left-color: var(--accent); background: rgba(108,92,231,0.08); }
+.nav-item .icon { font-size: 1.1rem; width: 22px; text-align: center; }
+.sidebar-footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border); }
+.sidebar-footer small { color: var(--text-dim); font-size: 0.72rem; }
+
+/* Main */
+.main { margin-left: 220px; padding: 28px 32px; }
+.page { display: none; }
+.page.active { display: block; }
+.page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+.page-sub { color: var(--text-dim); font-size: 0.88rem; margin-bottom: 24px; }
+
+/* Stats cards */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px; position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.stat-card.green::before { background: var(--green); }
+.stat-card.red::before { background: var(--red); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-card.yellow::before { background: var(--yellow); }
+.stat-card.accent::before { background: var(--accent); }
+.stat-label { font-size: 0.78rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.stat-value { font-size: 1.6rem; font-weight: 700; }
+.stat-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
+
+/* Table */
+.table-wrap {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; margin-bottom: 24px;
+}
+.table-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+}
+.table-header h3 { font-size: 1rem; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 10px 20px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); border-bottom: 1px solid var(--border); font-weight: 600; }
+td { padding: 12px 20px; font-size: 0.88rem; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--card-hover); }
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+}
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-accent { background: rgba(108,92,231,0.12); color: var(--accent-light); }
+
+/* Buttons */
+.btn {
+  padding: 8px 18px; border: none; border-radius: 8px; cursor: pointer;
+  font-size: 0.85rem; font-weight: 600; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #5b4bd5; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: var(--card-hover); border-color: var(--accent); }
+.btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+.btn-danger { background: var(--red-bg); color: var(--red); }
+.btn-danger:hover { background: rgba(255,107,107,0.2); }
+.btn-green { background: var(--green-bg); color: var(--green); }
+.btn-green:hover { background: rgba(0,184,148,0.2); }
+
+/* Modal */
+.modal-bg {
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background: rgba(0,0,0,0.6); z-index: 200; display: none;
+  align-items: center; justify-content: center;
+}
+.modal-bg.show { display: flex; }
+.modal {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 28px; width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+.modal h3 { margin-bottom: 20px; font-size: 1.1rem; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 0.88rem; outline: none;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* Filters */
+.filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.filters select, .filters input {
+  padding: 8px 12px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 0.85rem;
+}
+
+/* Property cards */
+.prop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.prop-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px; transition: all 0.2s; cursor: pointer;
+}
+.prop-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+.prop-card h4 { font-size: 1rem; margin-bottom: 4px; }
+.prop-card .prop-loc { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 12px; }
+.prop-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.prop-stat { text-align: center; padding: 8px; background: var(--bg); border-radius: 8px; }
+.prop-stat .val { font-size: 1.1rem; font-weight: 700; }
+.prop-stat .lbl { font-size: 0.7rem; color: var(--text-dim); }
+
+/* Charts placeholder */
+.chart-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px; margin-bottom: 20px;
+}
+.chart-card h3 { font-size: 1rem; margin-bottom: 16px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding-top: 8px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar { width: 100%; border-radius: 6px 6px 0 0; min-height: 4px; transition: height 0.5s; }
+.bar-label { font-size: 0.65rem; color: var(--text-dim); }
+.bar-value { font-size: 0.68rem; font-weight: 600; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 48px 20px; color: var(--text-dim); }
+.empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-state p { font-size: 0.9rem; margin-bottom: 16px; }
+
+/* Delete btn in table */
+.del-btn { cursor: pointer; opacity: 0.4; transition: 0.2s; }
+.del-btn:hover { opacity: 1; color: var(--red); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Mobile */
+.mobile-header { display: none; }
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .sidebar.mobile-open { display: flex; width: 100%; z-index: 300; }
+  .main { margin-left: 0; padding: 16px; }
+  .mobile-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .mobile-header .logo { font-weight: 800; font-size: 0.95rem; background: linear-gradient(135deg, var(--accent), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hamburger-btn { background: none; border: none; color: var(--text); font-size: 1.3rem; cursor: pointer; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .modal { margin: 10px; padding: 20px; }
+  th, td { padding: 8px 12px; font-size: 0.8rem; }
+}
+
+/* Amount formatting */
+.amount-pos { color: var(--green); }
+.amount-neg { color: var(--red); }
+
+/* Notification toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; background: var(--green);
+  color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 0.88rem;
+  font-weight: 600; z-index: 500; transform: translateY(80px); opacity: 0;
+  transition: all 0.3s;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Mobile Header -->
+<div class="mobile-header">
+  <span class="logo">Airbnb Tracker</span>
+  <button class="hamburger-btn" onclick="toggleMobileNav()">&#9776;</button>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    Airbnb Tracker
+    <small>Rea's Properties</small>
+  </div>
+  <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+    <span class="icon">&#9632;</span> Dashboard
+  </div>
+  <div class="nav-item" data-page="income" onclick="showPage('income')">
+    <span class="icon">&#8593;</span> Income
+  </div>
+  <div class="nav-item" data-page="expenses" onclick="showPage('expenses')">
+    <span class="icon">&#8595;</span> Expenses
+  </div>
+  <div class="nav-item" data-page="properties" onclick="showPage('properties')">
+    <span class="icon">&#8962;</span> Properties
+  </div>
+  <div class="nav-item" data-page="reports" onclick="showPage('reports')">
+    <span class="icon">&#9776;</span> Reports
+  </div>
+  <div class="sidebar-footer">
+    <button class="btn btn-outline btn-sm" onclick="exportAllCSV()" style="width:100%; justify-content:center;">Export CSV</button>
+    <br><br>
+    <small>Data saved in browser</small>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="page active" id="page-dashboard">
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-sub" id="dash-period"></p>
+
+    <div class="stats-row" id="dash-stats"></div>
+
+    <!-- Upcoming Bookings -->
+    <div class="table-wrap" id="upcoming-wrap" style="border-left: 3px solid var(--yellow);">
+      <div class="table-header">
+        <h3>Upcoming Bookings</h3>
+        <span id="upcoming-count" style="font-size:0.8rem; color:var(--text-dim);"></span>
+      </div>
+      <table>
+        <thead><tr><th>Check-in</th><th>Check-out</th><th>Property</th><th>Guest</th><th>Nights</th><th>Amount</th><th>Days Away</th></tr></thead>
+        <tbody id="upcoming-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="chart-card">
+      <h3>Monthly Income (Last 6 Months)</h3>
+      <div class="bar-chart" id="income-chart"></div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-header">
+        <h3>Recent Transactions</h3>
+      </div>
+      <table>
+        <thead><tr><th>Date</th><th>Property</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
+        <tbody id="recent-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== INCOME ===== -->
+  <div class="page" id="page-income">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:4px;">
+      <h2 class="page-title" style="margin-bottom:0;">Income</h2>
+      <button class="btn btn-primary" onclick="openModal('income')">+ Add Booking</button>
+    </div>
+    <p class="page-sub">Track all Airbnb & direct booking income</p>
+
+    <div class="filters">
+      <select id="inc-filter-prop" onchange="renderIncome()"><option value="">All Properties</option></select>
+      <select id="inc-filter-year" onchange="renderIncome()"><option value="">All Years</option></select>
+      <select id="inc-filter-month" onchange="renderIncome()">
+        <option value="">All Months</option>
+        <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+        <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+        <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+        <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+      </select>
+    </div>
+
+    <div class="stats-row" id="income-stats"></div>
+
+    <div class="table-wrap">
+      <div class="table-header"><h3>Bookings</h3><span id="income-count" style="font-size:0.8rem; color:var(--text-dim);"></span></div>
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Date</th><th>Property</th><th>Guest</th><th>Nights</th><th>Platform</th><th>Status</th><th>Gross</th><th>Fee</th><th>Net</th><th></th></tr></thead>
+        <tbody id="income-tbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EXPENSES ===== -->
+  <div class="page" id="page-expenses">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:4px;">
+      <h2 class="page-title" style="margin-bottom:0;">Expenses</h2>
+      <button class="btn btn-primary" onclick="openModal('expense')">+ Add Expense</button>
+    </div>
+    <p class="page-sub">Track property expenses, supplies, bills, and maintenance</p>
+
+    <div class="filters">
+      <select id="exp-filter-prop" onchange="renderExpenses()"><option value="">All Properties</option></select>
+      <select id="exp-filter-year" onchange="renderExpenses()"><option value="">All Years</option></select>
+      <select id="exp-filter-cat" onchange="renderExpenses()">
+        <option value="">All Categories</option>
+        <option value="Supplies">Supplies</option>
+        <option value="Cleaning">Cleaning</option>
+        <option value="Maintenance">Maintenance</option>
+        <option value="Utilities">Utilities</option>
+        <option value="WiFi">WiFi</option>
+        <option value="Water">Water</option>
+        <option value="Electric">Electric</option>
+        <option value="Furniture">Furniture</option>
+        <option value="Transportation">Transportation</option>
+        <option value="Laundry">Laundry</option>
+        <option value="Marketing">Marketing</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="stats-row" id="expense-stats"></div>
+
+    <div class="table-wrap">
+      <div class="table-header"><h3>Expenses</h3><span id="expense-count" style="font-size:0.8rem; color:var(--text-dim);"></span></div>
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Date</th><th>Property</th><th>Category</th><th>Description</th><th>Amount</th><th>Payment</th><th></th></tr></thead>
+        <tbody id="expense-tbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PROPERTIES ===== -->
+  <div class="page" id="page-properties">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:4px;">
+      <h2 class="page-title" style="margin-bottom:0;">Properties</h2>
+      <button class="btn btn-primary" onclick="openModal('property')">+ Add Property</button>
+    </div>
+    <p class="page-sub">Overview of all your rental properties</p>
+    <div class="prop-grid" id="prop-grid"></div>
+  </div>
+
+  <!-- ===== REPORTS ===== -->
+  <div class="page" id="page-reports">
+    <h2 class="page-title">Reports</h2>
+    <p class="page-sub">Monthly and yearly summaries</p>
+
+    <div class="filters">
+      <select id="rep-year" onchange="renderReports()"></select>
+      <select id="rep-prop" onchange="renderReports()"><option value="">All Properties</option></select>
+    </div>
+
+    <div class="stats-row" id="report-stats"></div>
+
+    <div class="table-wrap">
+      <div class="table-header"><h3>Monthly Breakdown</h3></div>
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th><th>Bookings</th><th>Nights</th></tr></thead>
+        <tbody id="report-tbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL: Add Income -->
+<div class="modal-bg" id="modal-income">
+  <div class="modal">
+    <h3>Add Booking Income</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Check-in Date</label><input type="date" id="inc-date"></div>
+      <div class="form-group"><label>Check-out Date</label><input type="date" id="inc-checkout"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Property</label><select id="inc-prop"></select></div>
+      <div class="form-group"><label>Platform</label>
+        <select id="inc-platform">
+          <option>Airbnb</option><option>Booking.com</option><option>Direct</option><option>Facebook</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Guest Name</label><input type="text" id="inc-guest" placeholder="Guest name"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Gross Amount</label><input type="number" id="inc-gross" step="0.01" placeholder="0.00"></div>
+      <div class="form-group"><label>Platform Fee</label><input type="number" id="inc-fee" step="0.01" placeholder="0.00" value="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Currency</label>
+        <select id="inc-currency"><option>PHP</option><option>USD</option></select>
+      </div>
+      <div class="form-group"><label>Nights</label><input type="number" id="inc-nights" min="1" value="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Status</label>
+        <select id="inc-status">
+          <option value="upcoming">Upcoming</option>
+          <option value="checked-in">Checked In</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Notes (optional)</label><input type="text" id="inc-notes" placeholder="Any notes..."></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveIncome()">Save Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Expense -->
+<div class="modal-bg" id="modal-expense">
+  <div class="modal">
+    <h3>Add Expense</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Date</label><input type="date" id="exp-date"></div>
+      <div class="form-group"><label>Property</label><select id="exp-prop"></select></div>
+    </div>
+    <div class="form-group"><label>Category</label>
+      <select id="exp-cat">
+        <option>Supplies</option><option>Cleaning</option><option>Maintenance</option><option>Utilities</option>
+        <option>WiFi</option><option>Water</option><option>Electric</option><option>Furniture</option>
+        <option>Transportation</option><option>Laundry</option><option>Marketing</option><option>Other</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Description</label><input type="text" id="exp-desc" placeholder="What did you buy?"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Amount</label><input type="number" id="exp-amount" step="0.01" placeholder="0.00"></div>
+      <div class="form-group"><label>Currency</label>
+        <select id="exp-currency"><option>PHP</option><option>USD</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label>Payment Method</label>
+      <select id="exp-payment">
+        <option>GCash</option><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Shopee</option><option>Other</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Property -->
+<div class="modal-bg" id="modal-property">
+  <div class="modal">
+    <h3>Add Property</h3>
+    <div class="form-group"><label>Property Name</label><input type="text" id="prop-name" placeholder="e.g. Beach Villa"></div>
+    <div class="form-group"><label>Location</label><input type="text" id="prop-loc" placeholder="e.g. Cebu City"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Default Currency</label>
+        <select id="prop-currency"><option>PHP</option><option>USD</option></select>
+      </div>
+      <div class="form-group"><label>Platform</label>
+        <select id="prop-platform"><option>Airbnb</option><option>Booking.com</option><option>Direct</option><option>Multiple</option></select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProperty()">Save Property</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA LAYER =====
+var DB_KEY = 'rea_airbnb_tracker';
+
+function loadData() {
+  var d = localStorage.getItem(DB_KEY);
+  if (d) return JSON.parse(d);
+  // Default properties based on Rea's actual rentals
+  return {
+  "properties": [
+    {
+      "id": "banilad",
+      "name": "Banilad House",
+      "location": "Cebu City",
+      "currency": "PHP",
+      "platform": "Airbnb"
+    },
+    {
+      "id": "yurt",
+      "name": "Yurt Glamping",
+      "location": "Airbnb",
+      "currency": "USD",
+      "platform": "Airbnb"
+    },
+    {
+      "id": "cholpon",
+      "name": "Cholpon",
+      "location": "Airbnb",
+      "currency": "USD",
+      "platform": "Airbnb"
+    },
+    {
+      "id": "emir",
+      "name": "Emir Guesthouse",
+      "location": "Airbnb",
+      "currency": "USD",
+      "platform": "Airbnb"
+    }
+  ],
+  "income": [
+    {
+      "id": "imp51",
+      "date": "2026-01-05",
+      "checkout": "2026-01-06",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 79.24,
+      "fee": 0,
+      "net": 79.24,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp28",
+      "date": "2025-12-20",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "New Tenant (bank transfer)",
+      "gross": 45000,
+      "fee": 0,
+      "net": 45000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease - new tenant"
+    },
+    {
+      "id": "imp27",
+      "date": "2025-11-20",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "New Tenant (bank transfer)",
+      "gross": 180000,
+      "fee": 0,
+      "net": 180000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease - new tenant"
+    },
+    {
+      "id": "imp49",
+      "date": "2025-10-27",
+      "checkout": "2025-10-28",
+      "property": "cholpon",
+      "guest": "Airbnb Guest (S-room)",
+      "gross": 23.2,
+      "fee": 0,
+      "net": 23.2,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp50",
+      "date": "2025-10-27",
+      "checkout": "2025-10-28",
+      "property": "cholpon",
+      "guest": "Airbnb Guest (B-room)",
+      "gross": 28.99,
+      "fee": 0,
+      "net": 28.99,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp26",
+      "date": "2025-08-22",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (deposit)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp48",
+      "date": "2025-08-17",
+      "checkout": "2025-08-18",
+      "property": "cholpon",
+      "guest": "Airbnb Guest (B-room)",
+      "gross": 32.86,
+      "fee": 0,
+      "net": 32.86,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp44",
+      "date": "2025-08-12",
+      "checkout": "2025-08-13",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 105.0,
+      "fee": 0,
+      "net": 105.0,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp45",
+      "date": "2025-08-12",
+      "checkout": "2025-08-13",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 105.73,
+      "fee": 0,
+      "net": 105.73,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp43",
+      "date": "2025-07-31",
+      "checkout": "2025-08-02",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 135.3,
+      "fee": 0,
+      "net": 135.3,
+      "currency": "USD",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp25",
+      "date": "2025-07-21",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (deposit)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp42",
+      "date": "2025-07-21",
+      "checkout": "2025-07-22",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 67.65,
+      "fee": 0,
+      "net": 67.65,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp41",
+      "date": "2025-07-09",
+      "checkout": "2025-07-10",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 67.65,
+      "fee": 0,
+      "net": 67.65,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp24",
+      "date": "2025-06-13",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (deposit)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp47",
+      "date": "2025-06-10",
+      "checkout": "2025-06-11",
+      "property": "cholpon",
+      "guest": "Airbnb Guest (B-room)",
+      "gross": 32.86,
+      "fee": 0,
+      "net": 32.86,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp46",
+      "date": "2025-06-04",
+      "checkout": "2025-06-05",
+      "property": "cholpon",
+      "guest": "Airbnb Guest (S-room)",
+      "gross": 20.18,
+      "fee": 0,
+      "net": 20.18,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp40",
+      "date": "2025-05-26",
+      "checkout": "2025-05-27",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 92.15,
+      "fee": 0,
+      "net": 92.15,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp23",
+      "date": "2025-05-19",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (deposit)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp39",
+      "date": "2025-05-11",
+      "checkout": "2025-05-13",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 174.6,
+      "fee": 0,
+      "net": 174.6,
+      "currency": "USD",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp38",
+      "date": "2025-04-30",
+      "checkout": "2025-05-01",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 101.85,
+      "fee": 0,
+      "net": 101.85,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp22",
+      "date": "2025-04-21",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (deposit)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp37",
+      "date": "2025-04-06",
+      "checkout": "2025-04-08",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 174.6,
+      "fee": 0,
+      "net": 174.6,
+      "currency": "USD",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp36",
+      "date": "2025-03-28",
+      "checkout": "2025-03-30",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 174.6,
+      "fee": 0,
+      "net": 174.6,
+      "currency": "USD",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp21",
+      "date": "2025-03-19",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (deposit)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp20",
+      "date": "2025-02-18",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (cash)",
+      "gross": 50000,
+      "fee": 0,
+      "net": 50000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp18",
+      "date": "2025-02-13",
+      "checkout": "2025-02-17",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 13403.46,
+      "fee": 0,
+      "net": 13403.46,
+      "currency": "PHP",
+      "nights": 4,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp17",
+      "date": "2025-02-10",
+      "checkout": "2025-02-12",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 6087.91,
+      "fee": 0,
+      "net": 6087.91,
+      "currency": "PHP",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp19",
+      "date": "2025-01-28",
+      "checkout": "",
+      "property": "banilad",
+      "guest": "Tenant (bank deposit)",
+      "gross": 100000,
+      "fee": 0,
+      "net": 100000,
+      "currency": "PHP",
+      "nights": 30,
+      "platform": "Direct",
+      "status": "completed",
+      "notes": "House lease payment"
+    },
+    {
+      "id": "imp16",
+      "date": "2025-01-21",
+      "checkout": "2025-02-08",
+      "property": "banilad",
+      "guest": "Airbnb Guest (cancellation deduct)",
+      "gross": 50420.47,
+      "fee": 0,
+      "net": 50420.47,
+      "currency": "PHP",
+      "nights": 18,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp15",
+      "date": "2025-01-16",
+      "checkout": "2025-01-20",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 13420.92,
+      "fee": 0,
+      "net": 13420.92,
+      "currency": "PHP",
+      "nights": 4,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp14",
+      "date": "2025-01-12",
+      "checkout": "2025-01-15",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 10308.19,
+      "fee": 0,
+      "net": 10308.19,
+      "currency": "PHP",
+      "nights": 3,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp13",
+      "date": "2025-01-09",
+      "checkout": "2025-01-12",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 10308.19,
+      "fee": 0,
+      "net": 10308.19,
+      "currency": "PHP",
+      "nights": 3,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp12",
+      "date": "2024-12-25",
+      "checkout": "2025-01-05",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 30566.45,
+      "fee": 0,
+      "net": 30566.45,
+      "currency": "PHP",
+      "nights": 11,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp35",
+      "date": "2024-12-24",
+      "checkout": "2025-01-02",
+      "property": "yurt",
+      "guest": "Airbnb Guest (holiday)",
+      "gross": 736.04,
+      "fee": 0,
+      "net": 736.04,
+      "currency": "USD",
+      "nights": 9,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp11",
+      "date": "2024-12-12",
+      "checkout": "2024-12-14",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 6485.42,
+      "fee": 0,
+      "net": 6485.42,
+      "currency": "PHP",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp10",
+      "date": "2024-12-05",
+      "checkout": "2024-12-07",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 6489.3,
+      "fee": 0,
+      "net": 6489.3,
+      "currency": "PHP",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp9",
+      "date": "2024-11-23",
+      "checkout": "2024-11-25",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 6485.42,
+      "fee": 0,
+      "net": 6485.42,
+      "currency": "PHP",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp34",
+      "date": "2024-11-15",
+      "checkout": "2024-11-16",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 99.91,
+      "fee": 0,
+      "net": 99.91,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp33",
+      "date": "2024-11-14",
+      "checkout": "2024-11-15",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 99.91,
+      "fee": 0,
+      "net": 99.91,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp8",
+      "date": "2024-11-08",
+      "checkout": "2024-11-10",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 6464.08,
+      "fee": 0,
+      "net": 6464.08,
+      "currency": "PHP",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp32",
+      "date": "2024-11-02",
+      "checkout": "2024-11-03",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 99.91,
+      "fee": 0,
+      "net": 99.91,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp31",
+      "date": "2024-10-25",
+      "checkout": "2024-10-27",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 176.64,
+      "fee": 0,
+      "net": 176.64,
+      "currency": "USD",
+      "nights": 2,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp7",
+      "date": "2024-09-21",
+      "checkout": "2024-10-18",
+      "property": "banilad",
+      "guest": "FB Guest (1 month)",
+      "gross": 55000,
+      "fee": 0,
+      "net": 55000,
+      "currency": "PHP",
+      "nights": 28,
+      "platform": "Facebook",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp6",
+      "date": "2024-08-15",
+      "checkout": "2024-08-25",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 27893.32,
+      "fee": 0,
+      "net": 27893.32,
+      "currency": "PHP",
+      "nights": 10,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp30",
+      "date": "2024-08-15",
+      "checkout": "2024-08-16",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 85.36,
+      "fee": 0,
+      "net": 85.36,
+      "currency": "USD",
+      "nights": 1,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp5",
+      "date": "2024-08-08",
+      "checkout": "2024-08-14",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 18918.88,
+      "fee": 0,
+      "net": 18918.88,
+      "currency": "PHP",
+      "nights": 6,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp4",
+      "date": "2024-08-02",
+      "checkout": "2024-08-05",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 8135.58,
+      "fee": 0,
+      "net": 8135.58,
+      "currency": "PHP",
+      "nights": 3,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp2",
+      "date": "2024-07-29",
+      "checkout": "2024-08-01",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 8135.58,
+      "fee": 0,
+      "net": 8135.58,
+      "currency": "PHP",
+      "nights": 3,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp29",
+      "date": "2024-07-25",
+      "checkout": "2024-07-31",
+      "property": "yurt",
+      "guest": "Airbnb Guest",
+      "gross": 1253.95,
+      "fee": 0,
+      "net": 1253.95,
+      "currency": "USD",
+      "nights": 6,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp3",
+      "date": "2024-07-23",
+      "checkout": "2024-07-27",
+      "property": "banilad",
+      "guest": "Airbnb Guest",
+      "gross": 10188.88,
+      "fee": 0,
+      "net": 10188.88,
+      "currency": "PHP",
+      "nights": 4,
+      "platform": "Airbnb",
+      "status": "completed",
+      "notes": ""
+    },
+    {
+      "id": "imp1",
+      "date": "2024-07-01",
+      "checkout": "2024-07-03",
+      "property": "banilad",
+      "guest": "FB Guest",
+      "gross": 6900,
+      "fee": 0,
+      "net": 6900,
+      "currency": "PHP",
+      "nights": 3,
+      "platform": "Facebook",
+      "status": "completed",
+      "notes": ""
+    }
+  ],
+  "expenses": [
+    {
+      "id": "exp13",
+      "date": "2025-02-19",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 9000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp14",
+      "date": "2025-02-18",
+      "property": "banilad",
+      "category": "Transportation",
+      "description": "Truck transport",
+      "amount": 5600,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp10",
+      "date": "2025-01-14",
+      "property": "banilad",
+      "category": "Other",
+      "description": "Property tax",
+      "amount": 3000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp11",
+      "date": "2025-01-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 7226.24,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp12",
+      "date": "2025-01-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "Converge WiFi",
+      "amount": 2010,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp9",
+      "date": "2025-01-07",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Fabric con./key duplicate",
+      "amount": 1000,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp4",
+      "date": "2025-01-05",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Towels/bedsheet (Metro Mall)",
+      "amount": 6451.56,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp5",
+      "date": "2025-01-05",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Glass/sponges (D.I.Y)",
+      "amount": 2012,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp6",
+      "date": "2025-01-05",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Blankets (Shopee)",
+      "amount": 948,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp7",
+      "date": "2025-01-05",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Blankets (Shopee)",
+      "amount": 773,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp8",
+      "date": "2025-01-05",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Trash bag (Shopee)",
+      "amount": 775,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp3",
+      "date": "2025-01-04",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Safe box (Shopee)",
+      "amount": 710,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp1",
+      "date": "2025-01-02",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Blanket (Shopee)",
+      "amount": 709,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp2",
+      "date": "2025-01-02",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "2 Pillows (Shopee)",
+      "amount": 956,
+      "currency": "PHP",
+      "payment": "Bank Transfer"
+    },
+    {
+      "id": "exp29",
+      "date": "2024-12-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 3542.57,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp37",
+      "date": "2024-12-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp45",
+      "date": "2024-12-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 432.84,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp15",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Household cleaner",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp16",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Transportation",
+      "description": "Transport",
+      "amount": 500,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp17",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Transportation",
+      "description": "Transport",
+      "amount": 700,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp18",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Cleaning",
+      "description": "Transport + cleaning",
+      "amount": 1000,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp19",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Cleaning",
+      "description": "Cleaning",
+      "amount": 200,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp20",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Laundry",
+      "description": "Laundry",
+      "amount": 458,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp21",
+      "date": "2024-11-17",
+      "property": "banilad",
+      "category": "Supplies",
+      "description": "Cleaning + supply",
+      "amount": 1000,
+      "currency": "PHP",
+      "payment": "Cash"
+    },
+    {
+      "id": "exp28",
+      "date": "2024-11-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 1732.91,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp36",
+      "date": "2024-11-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp44",
+      "date": "2024-11-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 323.01,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp27",
+      "date": "2024-10-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 5239.5,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp35",
+      "date": "2024-10-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp43",
+      "date": "2024-10-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 390.89,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp26",
+      "date": "2024-08-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 7491.83,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp34",
+      "date": "2024-08-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp42",
+      "date": "2024-08-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 365.45,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp25",
+      "date": "2024-07-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 2986.12,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp33",
+      "date": "2024-07-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp41",
+      "date": "2024-07-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 363.77,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp24",
+      "date": "2024-06-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 6822.63,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp32",
+      "date": "2024-06-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp40",
+      "date": "2024-06-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 225.21,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp23",
+      "date": "2024-05-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 3942.04,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp31",
+      "date": "2024-05-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp39",
+      "date": "2024-05-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 511.05,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp22",
+      "date": "2024-04-14",
+      "property": "banilad",
+      "category": "Electric",
+      "description": "Electric bill",
+      "amount": 5476.28,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp30",
+      "date": "2024-04-14",
+      "property": "banilad",
+      "category": "WiFi",
+      "description": "WiFi (Converge)",
+      "amount": 2000,
+      "currency": "PHP",
+      "payment": "GCash"
+    },
+    {
+      "id": "exp38",
+      "date": "2024-04-14",
+      "property": "banilad",
+      "category": "Water",
+      "description": "Water bill",
+      "amount": 184.89,
+      "currency": "PHP",
+      "payment": "GCash"
+    }
+  ]
+};
+}
+
+function saveData(data) {
+  localStorage.setItem(DB_KEY, JSON.stringify(data));
+}
+
+var data = loadData();
+if (!localStorage.getItem(DB_KEY)) { saveData(data); }
+
+// ===== HELPERS =====
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function fmt(amount, currency) {
+  if (currency === 'USD') return '$' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '₱' + Number(amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtShort(amount, currency) {
+  var n = Number(amount);
+  if (currency === 'USD') {
+    if (n >= 1000) return '$' + (n / 1000).toFixed(1) + 'k';
+    return '$' + n.toFixed(0);
+  }
+  if (n >= 1000000) return '₱' + (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return '₱' + (n / 1000).toFixed(1) + 'k';
+  return '₱' + n.toFixed(0);
+}
+
+function propName(id) {
+  var p = data.properties.find(function(x) { return x.id === id; });
+  return p ? p.name : id;
+}
+
+function propColor(id) {
+  var colors = ['#6c5ce7', '#00b894', '#54a0ff', '#feca57', '#ff6b6b', '#fd79a8', '#a29bfe', '#55efc4'];
+  var idx = data.properties.findIndex(function(x) { return x.id === id; });
+  return colors[idx % colors.length];
+}
+
+function badgeClass(platform) {
+  if (platform === 'Airbnb') return 'badge-red';
+  if (platform === 'Booking.com') return 'badge-blue';
+  if (platform === 'Direct') return 'badge-green';
+  return 'badge-accent';
+}
+
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+function today() { return new Date().toISOString().split('T')[0]; }
+
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// ===== NAVIGATION =====
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector('.nav-item[data-page="' + page + '"]').classList.add('active');
+  // Close mobile nav
+  document.getElementById('sidebar').classList.remove('mobile-open');
+
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'income') renderIncome();
+  if (page === 'expenses') renderExpenses();
+  if (page === 'properties') renderProperties();
+  if (page === 'reports') renderReports();
+}
+
+function toggleMobileNav() {
+  document.getElementById('sidebar').classList.toggle('mobile-open');
+}
+
+// ===== MODALS =====
+function openModal(type) {
+  closeModals();
+  // Populate property dropdowns
+  var selects = [];
+  if (type === 'income') selects.push(document.getElementById('inc-prop'));
+  if (type === 'expense') selects.push(document.getElementById('exp-prop'));
+  selects.forEach(function(sel) {
+    sel.innerHTML = '';
+    data.properties.forEach(function(p) {
+      var o = document.createElement('option');
+      o.value = p.id; o.textContent = p.name;
+      sel.appendChild(o);
+    });
+  });
+  if (type === 'income') {
+    document.getElementById('inc-date').value = today();
+    document.getElementById('inc-checkout').value = today();
+  }
+  if (type === 'expense') {
+    document.getElementById('exp-date').value = today();
+  }
+  document.getElementById('modal-' + type).classList.add('show');
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-bg').forEach(function(m) { m.classList.remove('show'); });
+}
+
+// Close modal on bg click
+document.querySelectorAll('.modal-bg').forEach(function(bg) {
+  bg.addEventListener('click', function(e) { if (e.target === bg) closeModals(); });
+});
+
+// ===== SAVE FUNCTIONS =====
+function saveIncome() {
+  var checkin = document.getElementById('inc-date').value;
+  var checkout = document.getElementById('inc-checkout').value;
+  var prop = document.getElementById('inc-prop').value;
+  var guest = document.getElementById('inc-guest').value.trim();
+  var gross = parseFloat(document.getElementById('inc-gross').value) || 0;
+  var fee = parseFloat(document.getElementById('inc-fee').value) || 0;
+  var currency = document.getElementById('inc-currency').value;
+  var nights = parseInt(document.getElementById('inc-nights').value) || 1;
+  var platform = document.getElementById('inc-platform').value;
+  var status = document.getElementById('inc-status').value;
+  var notes = document.getElementById('inc-notes').value.trim();
+
+  if (!checkin || !prop || gross <= 0) { alert('Please fill in date, property, and gross amount.'); return; }
+
+  data.income.push({
+    id: genId(), date: checkin, checkout: checkout, property: prop,
+    guest: guest || 'Guest', gross: gross, fee: fee, net: gross - fee,
+    currency: currency, nights: nights, platform: platform, status: status, notes: notes
+  });
+  data.income.sort(function(a, b) { return b.date.localeCompare(a.date); });
+  saveData(data);
+  closeModals();
+  toast('Booking saved!');
+  // Clear form
+  document.getElementById('inc-guest').value = '';
+  document.getElementById('inc-gross').value = '';
+  document.getElementById('inc-fee').value = '0';
+  document.getElementById('inc-notes').value = '';
+  document.getElementById('inc-nights').value = '1';
+  renderIncome();
+}
+
+function saveExpense() {
+  var date = document.getElementById('exp-date').value;
+  var prop = document.getElementById('exp-prop').value;
+  var cat = document.getElementById('exp-cat').value;
+  var desc = document.getElementById('exp-desc').value.trim();
+  var amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+  var currency = document.getElementById('exp-currency').value;
+  var payment = document.getElementById('exp-payment').value;
+
+  if (!date || !prop || amount <= 0) { alert('Please fill in date, property, and amount.'); return; }
+
+  data.expenses.push({
+    id: genId(), date: date, property: prop, category: cat,
+    description: desc || cat, amount: amount, currency: currency, payment: payment
+  });
+  data.expenses.sort(function(a, b) { return b.date.localeCompare(a.date); });
+  saveData(data);
+  closeModals();
+  toast('Expense saved!');
+  document.getElementById('exp-desc').value = '';
+  document.getElementById('exp-amount').value = '';
+  renderExpenses();
+}
+
+function saveProperty() {
+  var name = document.getElementById('prop-name').value.trim();
+  var loc = document.getElementById('prop-loc').value.trim();
+  var currency = document.getElementById('prop-currency').value;
+  var platform = document.getElementById('prop-platform').value;
+
+  if (!name) { alert('Please enter a property name.'); return; }
+
+  data.properties.push({
+    id: name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+    name: name, location: loc || '', currency: currency, platform: platform
+  });
+  saveData(data);
+  closeModals();
+  toast('Property added!');
+  document.getElementById('prop-name').value = '';
+  document.getElementById('prop-loc').value = '';
+  renderProperties();
+  populateFilterDropdowns();
+}
+
+// ===== DELETE =====
+function deleteIncome(id) {
+  if (!confirm('Delete this booking?')) return;
+  data.income = data.income.filter(function(x) { return x.id !== id; });
+  saveData(data);
+  renderIncome();
+  toast('Booking deleted');
+}
+
+function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  data.expenses = data.expenses.filter(function(x) { return x.id !== id; });
+  saveData(data);
+  renderExpenses();
+  toast('Expense deleted');
+}
+
+function deleteProperty(id) {
+  var incCount = data.income.filter(function(x) { return x.property === id; }).length;
+  var expCount = data.expenses.filter(function(x) { return x.property === id; }).length;
+  if (incCount > 0 || expCount > 0) {
+    if (!confirm('This property has ' + incCount + ' bookings and ' + expCount + ' expenses. Delete anyway?')) return;
+  } else {
+    if (!confirm('Delete this property?')) return;
+  }
+  data.properties = data.properties.filter(function(x) { return x.id !== id; });
+  saveData(data);
+  renderProperties();
+  populateFilterDropdowns();
+  toast('Property deleted');
+}
+
+// ===== RENDER: DASHBOARD =====
+function renderDashboard() {
+  var now = new Date();
+  var thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  var thisYear = now.getFullYear().toString();
+
+  document.getElementById('dash-period').textContent = MONTHS_FULL[now.getMonth()] + ' ' + now.getFullYear();
+
+  // This month income (PHP only for simplicity, convert USD at ~58)
+  var RATE = 58;
+  var monthInc = 0, yearInc = 0, monthExp = 0, yearExp = 0, monthBookings = 0;
+  data.income.forEach(function(i) {
+    var val = i.net * (i.currency === 'USD' ? RATE : 1);
+    if (i.date.startsWith(thisMonth)) { monthInc += val; monthBookings++; }
+    if (i.date.startsWith(thisYear)) yearInc += val;
+  });
+  data.expenses.forEach(function(e) {
+    var val = e.amount * (e.currency === 'USD' ? RATE : 1);
+    if (e.date.startsWith(thisMonth)) monthExp += val;
+    if (e.date.startsWith(thisYear)) yearExp += val;
+  });
+
+  document.getElementById('dash-stats').innerHTML =
+    '<div class="stat-card green"><div class="stat-label">This Month Income</div><div class="stat-value amount-pos">' + fmt(monthInc, 'PHP') + '</div><div class="stat-sub">' + monthBookings + ' booking' + (monthBookings !== 1 ? 's' : '') + '</div></div>' +
+    '<div class="stat-card red"><div class="stat-label">This Month Expenses</div><div class="stat-value amount-neg">' + fmt(monthExp, 'PHP') + '</div></div>' +
+    '<div class="stat-card blue"><div class="stat-label">This Month Profit</div><div class="stat-value">' + fmt(monthInc - monthExp, 'PHP') + '</div></div>' +
+    '<div class="stat-card accent"><div class="stat-label">Year Total Income</div><div class="stat-value">' + fmt(yearInc, 'PHP') + '</div></div>' +
+    '<div class="stat-card yellow"><div class="stat-label">Year Total Expenses</div><div class="stat-value">' + fmt(yearExp, 'PHP') + '</div></div>';
+
+  // Upcoming bookings (check-in date is today or in the future)
+  var todayStr = now.toISOString().split('T')[0];
+  var upcoming = data.income.filter(function(i) {
+    return i.date >= todayStr;
+  }).sort(function(a, b) { return a.date.localeCompare(b.date); });
+
+  var upWrap = document.getElementById('upcoming-wrap');
+  var upCount = document.getElementById('upcoming-count');
+  var upTbody = document.getElementById('upcoming-tbody');
+
+  if (upcoming.length === 0) {
+    upWrap.style.display = 'none';
+  } else {
+    upWrap.style.display = '';
+    upCount.textContent = upcoming.length + ' upcoming';
+    var upHtml = '';
+    upcoming.forEach(function(i) {
+      var checkinDate = new Date(i.date + 'T00:00:00');
+      var diffMs = checkinDate - now;
+      var diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      var daysLabel = '';
+      if (diffDays <= 0) daysLabel = '<span class="badge badge-green">Today</span>';
+      else if (diffDays === 1) daysLabel = '<span class="badge badge-yellow">Tomorrow</span>';
+      else daysLabel = '<span class="badge badge-blue">' + diffDays + ' days</span>';
+
+      upHtml += '<tr>' +
+        '<td><strong>' + i.date + '</strong></td>' +
+        '<td>' + (i.checkout || '—') + '</td>' +
+        '<td><span style="color:' + propColor(i.property) + ';">' + propName(i.property) + '</span></td>' +
+        '<td>' + i.guest + '</td>' +
+        '<td>' + i.nights + '</td>' +
+        '<td class="amount-pos">' + fmt(i.net, i.currency) + '</td>' +
+        '<td>' + daysLabel + '</td>' +
+        '</tr>';
+    });
+    upTbody.innerHTML = upHtml;
+  }
+
+  // Bar chart: last 6 months
+  var chartHtml = '';
+  var maxVal = 1;
+  var months = [];
+  for (var m = 5; m >= 0; m--) {
+    var d = new Date(now.getFullYear(), now.getMonth() - m, 1);
+    var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    var total = 0;
+    data.income.forEach(function(i) {
+      if (i.date.startsWith(key)) total += i.net * (i.currency === 'USD' ? RATE : 1);
+    });
+    months.push({ label: MONTHS[d.getMonth()], value: total });
+    if (total > maxVal) maxVal = total;
+  }
+  months.forEach(function(mo) {
+    var h = Math.max(4, (mo.value / maxVal) * 140);
+    chartHtml += '<div class="bar-col"><div class="bar-value">' + fmtShort(mo.value, 'PHP') + '</div><div class="bar" style="height:' + h + 'px; background: linear-gradient(180deg, var(--accent), var(--blue));"></div><div class="bar-label">' + mo.label + '</div></div>';
+  });
+  document.getElementById('income-chart').innerHTML = chartHtml;
+
+  // Recent transactions (last 10)
+  var all = [];
+  data.income.slice(0, 10).forEach(function(i) {
+    all.push({ date: i.date, prop: i.property, type: 'Income', desc: i.guest + ' (' + i.nights + 'n)', amount: i.net, currency: i.currency, positive: true });
+  });
+  data.expenses.slice(0, 10).forEach(function(e) {
+    all.push({ date: e.date, prop: e.property, type: 'Expense', desc: e.description, amount: e.amount, currency: e.currency, positive: false });
+  });
+  all.sort(function(a, b) { return b.date.localeCompare(a.date); });
+  all = all.slice(0, 10);
+
+  var rhtml = '';
+  if (all.length === 0) {
+    rhtml = '<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--text-dim);">No transactions yet. Add your first booking or expense!</td></tr>';
+  } else {
+    all.forEach(function(t) {
+      rhtml += '<tr><td>' + t.date + '</td><td><span style="color:' + propColor(t.prop) + ';">' + propName(t.prop) + '</span></td><td><span class="badge ' + (t.positive ? 'badge-green' : 'badge-red') + '">' + t.type + '</span></td><td>' + t.desc + '</td><td class="' + (t.positive ? 'amount-pos' : 'amount-neg') + '">' + (t.positive ? '+' : '-') + fmt(t.amount, t.currency) + '</td></tr>';
+    });
+  }
+  document.getElementById('recent-tbody').innerHTML = rhtml;
+}
+
+// ===== RENDER: INCOME =====
+function renderIncome() {
+  var prop = document.getElementById('inc-filter-prop').value;
+  var year = document.getElementById('inc-filter-year').value;
+  var month = document.getElementById('inc-filter-month').value;
+
+  var filtered = data.income.filter(function(i) {
+    if (prop && i.property !== prop) return false;
+    if (year && !i.date.startsWith(year)) return false;
+    if (month !== '') {
+      var d = new Date(i.date);
+      if (d.getMonth() !== parseInt(month)) return false;
+    }
+    return true;
+  });
+
+  var RATE = 58;
+  var totalNights = 0, phpNet = 0, usdNet = 0, phpFee = 0, usdFee = 0;
+  var hasPHP = false, hasUSD = false;
+  filtered.forEach(function(i) {
+    if (i.currency === 'USD') { usdNet += i.net; usdFee += i.fee; hasUSD = true; }
+    else { phpNet += i.net; phpFee += i.fee; hasPHP = true; }
+    totalNights += i.nights;
+  });
+  // If mixed currencies, convert everything to PHP
+  var mixed = hasPHP && hasUSD;
+  var displayCurrency = mixed ? 'PHP' : (hasUSD ? 'USD' : 'PHP');
+  var totalNet = mixed ? phpNet + (usdNet * RATE) : (hasUSD ? usdNet : phpNet);
+  var totalFee = mixed ? phpFee + (usdFee * RATE) : (hasUSD ? usdFee : phpFee);
+
+  var netLabel = mixed ? fmt(totalNet, 'PHP') + '<div class="stat-sub">₱' + phpNet.toLocaleString() + ' + $' + usdNet.toLocaleString(undefined, {minimumFractionDigits:2}) + '</div>' : fmt(totalNet, displayCurrency);
+
+  document.getElementById('income-stats').innerHTML =
+    '<div class="stat-card green"><div class="stat-label">Total Net Income' + (mixed ? ' (combined)' : '') + '</div><div class="stat-value amount-pos">' + netLabel + '</div></div>' +
+    '<div class="stat-card yellow"><div class="stat-label">Platform Fees</div><div class="stat-value">' + fmt(totalFee, displayCurrency) + '</div></div>' +
+    '<div class="stat-card blue"><div class="stat-label">Total Nights</div><div class="stat-value">' + totalNights + '</div></div>' +
+    '<div class="stat-card accent"><div class="stat-label">Avg/Night</div><div class="stat-value">' + (totalNights > 0 ? fmt(totalNet / totalNights, displayCurrency) : '—') + '</div></div>';
+
+  document.getElementById('income-count').textContent = filtered.length + ' booking' + (filtered.length !== 1 ? 's' : '');
+
+  var html = '';
+  if (filtered.length === 0) {
+    html = '<tr><td colspan="10"><div class="empty-state"><div class="icon">&#128197;</div><p>No bookings found</p><button class="btn btn-primary" onclick="openModal(\'income\')">+ Add First Booking</button></div></td></tr>';
+  } else {
+    filtered.forEach(function(i) {
+      var st = i.status || 'completed';
+      var stBadge = st === 'upcoming' ? 'badge-yellow' : st === 'checked-in' ? 'badge-blue' : st === 'cancelled' ? 'badge-red' : 'badge-green';
+      var stLabel = st === 'checked-in' ? 'Checked In' : st.charAt(0).toUpperCase() + st.slice(1);
+      html += '<tr>' +
+        '<td>' + i.date + (i.checkout ? '<br><span style="font-size:0.75rem;color:var(--text-dim);">to ' + i.checkout + '</span>' : '') + '</td>' +
+        '<td><span style="color:' + propColor(i.property) + ';">' + propName(i.property) + '</span></td>' +
+        '<td>' + i.guest + '</td>' +
+        '<td>' + i.nights + '</td>' +
+        '<td><span class="badge ' + badgeClass(i.platform) + '">' + i.platform + '</span></td>' +
+        '<td><span class="badge ' + stBadge + '" style="cursor:pointer;" onclick="cycleStatus(\'' + i.id + '\')" title="Click to change">' + stLabel + '</span></td>' +
+        '<td>' + fmt(i.gross, i.currency) + '</td>' +
+        '<td style="color:var(--red);">-' + fmt(i.fee, i.currency) + '</td>' +
+        '<td class="amount-pos"><strong>' + fmt(i.net, i.currency) + '</strong></td>' +
+        '<td><span class="del-btn" onclick="deleteIncome(\'' + i.id + '\')" title="Delete">&#10005;</span></td>' +
+        '</tr>';
+    });
+  }
+  document.getElementById('income-tbody').innerHTML = html;
+}
+
+// Cycle booking status on click
+function cycleStatus(id) {
+  var order = ['upcoming', 'checked-in', 'completed', 'cancelled'];
+  var item = data.income.find(function(x) { return x.id === id; });
+  if (!item) return;
+  var idx = order.indexOf(item.status || 'completed');
+  item.status = order[(idx + 1) % order.length];
+  saveData(data);
+  renderIncome();
+  toast('Status: ' + item.status);
+}
+
+// ===== RENDER: EXPENSES =====
+function renderExpenses() {
+  var prop = document.getElementById('exp-filter-prop').value;
+  var year = document.getElementById('exp-filter-year').value;
+  var cat = document.getElementById('exp-filter-cat').value;
+
+  var filtered = data.expenses.filter(function(e) {
+    if (prop && e.property !== prop) return false;
+    if (year && !e.date.startsWith(year)) return false;
+    if (cat && e.category !== cat) return false;
+    return true;
+  });
+
+  var total = 0;
+  filtered.forEach(function(e) { total += e.amount; });
+
+  // Category breakdown
+  var cats = {};
+  filtered.forEach(function(e) { cats[e.category] = (cats[e.category] || 0) + e.amount; });
+  var topCat = Object.keys(cats).sort(function(a, b) { return cats[b] - cats[a]; })[0] || '—';
+
+  document.getElementById('expense-stats').innerHTML =
+    '<div class="stat-card red"><div class="stat-label">Total Expenses</div><div class="stat-value amount-neg">' + fmt(total, filtered.length > 0 ? filtered[0].currency : 'PHP') + '</div></div>' +
+    '<div class="stat-card yellow"><div class="stat-label">Top Category</div><div class="stat-value" style="font-size:1.2rem;">' + topCat + '</div><div class="stat-sub">' + (cats[topCat] ? fmt(cats[topCat], 'PHP') : '') + '</div></div>' +
+    '<div class="stat-card blue"><div class="stat-label">Entries</div><div class="stat-value">' + filtered.length + '</div></div>';
+
+  document.getElementById('expense-count').textContent = filtered.length + ' expense' + (filtered.length !== 1 ? 's' : '');
+
+  var html = '';
+  if (filtered.length === 0) {
+    html = '<tr><td colspan="7"><div class="empty-state"><div class="icon">&#128176;</div><p>No expenses found</p><button class="btn btn-primary" onclick="openModal(\'expense\')">+ Add First Expense</button></div></td></tr>';
+  } else {
+    filtered.forEach(function(e) {
+      html += '<tr>' +
+        '<td>' + e.date + '</td>' +
+        '<td><span style="color:' + propColor(e.property) + ';">' + propName(e.property) + '</span></td>' +
+        '<td><span class="badge badge-accent">' + e.category + '</span></td>' +
+        '<td>' + e.description + '</td>' +
+        '<td class="amount-neg">' + fmt(e.amount, e.currency) + '</td>' +
+        '<td>' + e.payment + '</td>' +
+        '<td><span class="del-btn" onclick="deleteExpense(\'' + e.id + '\')" title="Delete">&#10005;</span></td>' +
+        '</tr>';
+    });
+  }
+  document.getElementById('expense-tbody').innerHTML = html;
+}
+
+// ===== RENDER: PROPERTIES =====
+function renderProperties() {
+  var RATE = 58;
+  var html = '';
+  data.properties.forEach(function(p) {
+    var inc = 0, exp = 0, bookings = 0, nights = 0;
+    data.income.forEach(function(i) {
+      if (i.property === p.id) {
+        inc += i.net * (i.currency === 'USD' ? RATE : 1);
+        bookings++; nights += i.nights;
+      }
+    });
+    data.expenses.forEach(function(e) {
+      if (e.property === p.id) exp += e.amount * (e.currency === 'USD' ? RATE : 1);
+    });
+
+    html += '<div class="prop-card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:start;">' +
+        '<div><h4 style="color:' + propColor(p.id) + ';">' + p.name + '</h4>' +
+        '<div class="prop-loc">' + p.location + ' &middot; ' + p.currency + ' &middot; ' + p.platform + '</div></div>' +
+        '<span class="del-btn" onclick="deleteProperty(\'' + p.id + '\')" title="Delete" style="font-size:1.1rem;">&#10005;</span>' +
+      '</div>' +
+      '<div class="prop-stats">' +
+        '<div class="prop-stat"><div class="val amount-pos">' + fmtShort(inc, 'PHP') + '</div><div class="lbl">Income</div></div>' +
+        '<div class="prop-stat"><div class="val amount-neg">' + fmtShort(exp, 'PHP') + '</div><div class="lbl">Expenses</div></div>' +
+        '<div class="prop-stat"><div class="val">' + bookings + '</div><div class="lbl">Bookings</div></div>' +
+        '<div class="prop-stat"><div class="val">' + nights + '</div><div class="lbl">Nights</div></div>' +
+      '</div>' +
+    '</div>';
+  });
+
+  if (data.properties.length === 0) {
+    html = '<div class="empty-state" style="grid-column:1/-1;"><div class="icon">&#127968;</div><p>No properties yet</p><button class="btn btn-primary" onclick="openModal(\'property\')">+ Add First Property</button></div>';
+  }
+  document.getElementById('prop-grid').innerHTML = html;
+}
+
+// ===== RENDER: REPORTS =====
+function renderReports() {
+  var year = document.getElementById('rep-year').value;
+  var prop = document.getElementById('rep-prop').value;
+  var RATE = 58;
+
+  var yearInc = 0, yearExp = 0, yearNights = 0, yearBookings = 0;
+  var monthlyData = [];
+
+  for (var m = 0; m < 12; m++) {
+    var key = year + '-' + String(m + 1).padStart(2, '0');
+    var mInc = 0, mExp = 0, mNights = 0, mBookings = 0;
+
+    data.income.forEach(function(i) {
+      if (i.date.startsWith(key) && (!prop || i.property === prop)) {
+        var val = i.net * (i.currency === 'USD' ? RATE : 1);
+        mInc += val; mNights += i.nights; mBookings++;
+      }
+    });
+    data.expenses.forEach(function(e) {
+      if (e.date.startsWith(key) && (!prop || e.property === prop)) {
+        mExp += e.amount * (e.currency === 'USD' ? RATE : 1);
+      }
+    });
+
+    yearInc += mInc; yearExp += mExp; yearNights += mNights; yearBookings += mBookings;
+    monthlyData.push({ month: MONTHS_FULL[m], inc: mInc, exp: mExp, profit: mInc - mExp, bookings: mBookings, nights: mNights });
+  }
+
+  document.getElementById('report-stats').innerHTML =
+    '<div class="stat-card green"><div class="stat-label">Year Income</div><div class="stat-value amount-pos">' + fmt(yearInc, 'PHP') + '</div></div>' +
+    '<div class="stat-card red"><div class="stat-label">Year Expenses</div><div class="stat-value amount-neg">' + fmt(yearExp, 'PHP') + '</div></div>' +
+    '<div class="stat-card blue"><div class="stat-label">Year Profit</div><div class="stat-value">' + fmt(yearInc - yearExp, 'PHP') + '</div></div>' +
+    '<div class="stat-card accent"><div class="stat-label">Total Bookings</div><div class="stat-value">' + yearBookings + '</div><div class="stat-sub">' + yearNights + ' nights</div></div>';
+
+  var html = '';
+  monthlyData.forEach(function(d) {
+    var profitClass = d.profit >= 0 ? 'amount-pos' : 'amount-neg';
+    html += '<tr>' +
+      '<td><strong>' + d.month + '</strong></td>' +
+      '<td class="amount-pos">' + fmt(d.inc, 'PHP') + '</td>' +
+      '<td class="amount-neg">' + fmt(d.exp, 'PHP') + '</td>' +
+      '<td class="' + profitClass + '"><strong>' + fmt(d.profit, 'PHP') + '</strong></td>' +
+      '<td>' + d.bookings + '</td>' +
+      '<td>' + d.nights + '</td>' +
+    '</tr>';
+  });
+  // Total row
+  var totalProfitClass = (yearInc - yearExp) >= 0 ? 'amount-pos' : 'amount-neg';
+  html += '<tr style="background:var(--card-hover); font-weight:700;">' +
+    '<td><strong>TOTAL</strong></td>' +
+    '<td class="amount-pos">' + fmt(yearInc, 'PHP') + '</td>' +
+    '<td class="amount-neg">' + fmt(yearExp, 'PHP') + '</td>' +
+    '<td class="' + totalProfitClass + '">' + fmt(yearInc - yearExp, 'PHP') + '</td>' +
+    '<td>' + yearBookings + '</td>' +
+    '<td>' + yearNights + '</td>' +
+  '</tr>';
+  document.getElementById('report-tbody').innerHTML = html;
+}
+
+// ===== FILTER DROPDOWNS =====
+function populateFilterDropdowns() {
+  var propSelects = ['inc-filter-prop', 'exp-filter-prop', 'rep-prop'];
+  propSelects.forEach(function(id) {
+    var sel = document.getElementById(id);
+    var val = sel.value;
+    var firstOpt = sel.options[0].outerHTML;
+    sel.innerHTML = firstOpt;
+    data.properties.forEach(function(p) {
+      var o = document.createElement('option');
+      o.value = p.id; o.textContent = p.name;
+      sel.appendChild(o);
+    });
+    sel.value = val;
+  });
+
+  // Year dropdowns
+  var years = {};
+  data.income.forEach(function(i) { years[i.date.substring(0, 4)] = true; });
+  data.expenses.forEach(function(e) { years[e.date.substring(0, 4)] = true; });
+  years[new Date().getFullYear().toString()] = true;
+  var yearList = Object.keys(years).sort().reverse();
+
+  ['inc-filter-year', 'exp-filter-year'].forEach(function(id) {
+    var sel = document.getElementById(id);
+    var val = sel.value;
+    sel.innerHTML = '<option value="">All Years</option>';
+    yearList.forEach(function(y) {
+      var o = document.createElement('option');
+      o.value = y; o.textContent = y;
+      sel.appendChild(o);
+    });
+    sel.value = val;
+  });
+
+  var repYear = document.getElementById('rep-year');
+  var repVal = repYear.value;
+  repYear.innerHTML = '';
+  yearList.forEach(function(y) {
+    var o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    repYear.appendChild(o);
+  });
+  if (repVal) repYear.value = repVal;
+}
+
+// ===== EXPORT CSV =====
+function exportAllCSV() {
+  // Income CSV
+  var incLines = ['Date,Checkout,Property,Guest,Nights,Platform,Gross,Fee,Net,Currency,Notes'];
+  data.income.forEach(function(i) {
+    incLines.push([i.date, i.checkout || '', propName(i.property), '"' + i.guest + '"', i.nights, i.platform, i.gross, i.fee, i.net, i.currency, '"' + (i.notes || '') + '"'].join(','));
+  });
+
+  // Expense CSV
+  var expLines = ['Date,Property,Category,Description,Amount,Currency,Payment'];
+  data.expenses.forEach(function(e) {
+    expLines.push([e.date, propName(e.property), e.category, '"' + e.description + '"', e.amount, e.currency, e.payment].join(','));
+  });
+
+  downloadFile('airbnb-income.csv', incLines.join('\n'));
+  setTimeout(function() { downloadFile('airbnb-expenses.csv', expLines.join('\n')); }, 500);
+  toast('CSV files downloaded!');
+}
+
+function downloadFile(name, content) {
+  var blob = new Blob([content], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ===== INIT =====
+populateFilterDropdowns();
+renderDashboard();
+</script>
+</body>
+</html>
